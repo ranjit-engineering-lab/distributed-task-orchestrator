@@ -1,0 +1,51 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: orchestrator
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: orchestrator-sa
+  namespace: orchestrator
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: orchestrator-config
+  namespace: orchestrator
+data:
+  kafka-bootstrap-servers: "kafka-service:9092"
+  redis-port: "6379"
+  server-port: "8080"
+
+---
+# NOTE: In production, use a secrets manager like Vault or AWS Secrets Manager
+# These values should be base64-encoded
+apiVersion: v1
+kind: Secret
+metadata:
+  name: orchestrator-secrets
+  namespace: orchestrator
+type: Opaque
+stringData:
+  db-host: "postgres-service"
+  db-name: "orchestrator_db"
+  db-user: "postgres"
+  db-password: "CHANGE_ME_IN_PRODUCTION"
+  redis-host: "redis-service"
+  redis-password: ""
+
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: orchestrator-pdb
+  namespace: orchestrator
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: orchestrator-app
